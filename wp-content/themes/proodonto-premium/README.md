@@ -59,13 +59,24 @@ O tema só aponta para `assets/fonts/coolvetica/coolvetica.woff2` e `assets/font
 ## SEO / schema
 
 Tudo entra no grafo do Yoast (`wpseo_schema_graph`), sem `<script>` solto: Organization (+ MedicalOrganization) com subOrganization, Dentist por unidade (Home) ou da unidade (página dela), MedicalProcedure no tratamento, ItemList no hub, FAQPage das perguntas visíveis, `reviewedBy` no post. Sem `aggregateRating`. Sem Yoast, o tema imprime um grafo mínimo próprio.
-Copiados sem mudança do tema antigo: `inc/author-credentials.php` (CRO e revisor técnico) e `inc/indexacao.php` (noindex de arquivos, 301 de barra final e posts mesclados).
+Copiados sem mudança do tema antigo: `inc/author-credentials.php` (CRO e revisor técnico) e `inc/indexacao.php` (noindex de arquivos, 301 de barra final, posts mesclados e posts recolhidos — versão de 31/10/2026, sem o 301 do verificar-cro).
 
 ## Compatibilidade com o conteúdo antigo
 
 - CPT `servico` com o mesmo slug `/servicos/`. Campos do tratamento que já existiam mantêm **nome e chave** (`hero_titulo`, `etapas`, `avaliacoes`, `cta_url_*`, `posts_relacionados`...), então repeaters já preenchidos continuam aparecendo.
 - Blocos `proodonto/faq`, `proodonto/faq-item` e `proodonto/cta` continuam registrados (visual novo). Os blocos `hero`, `testimonials`, `services` e `contact` **não** foram portados — não havia uso deles em posts no banco local (verificado em 30/10/2026). Conferir em produção antes de trocar o tema.
 - Links antigos no conteúdo (wa.me, número de exemplo, `{{URL_AGENDAMENTO}}`) são trocados pelo UpView no `the_content`.
+
+## Blog — migração dos posts (inc/content-blog.php, 16/11/2026)
+
+`inc/blog-migracao.json` traz os 15 posts publicados em produção (exportados em 16/11/2026; o 503 /como-escolher-implantodontista/ fica de fora porque vira 301 para /como-escolher-clinica-odontologica/), já com os ajustes para este tema. Roda uma vez (opção `proodonto_premium_blog`) ao ativar o tema e na primeira tela do painel; mostra um aviso com o que fez. Cada post guarda o progresso na meta `_proodonto_blog`.
+
+- **Local / staging:** cria o que falta (publicado, com data, categoria, SEO do Yoast e imagem destacada — reaproveita a mídia local pelo nome do arquivo, senão baixa de produção; 3 tentativas) e atualiza as versões antigas. O WP guarda revisão.
+- **Produção:** só troca o conteúdo do post que estiver idêntico ao exportado (hash). Editado depois de 16/11 = mantido e listado no aviso; nesse caso a resposta rápida e a posição do CTA não são gravadas. Resumo e título SEO só mudam se ainda forem os exportados.
+- Ajustes no conteúdo: sai a seção "A resposta curta" (vira o cartão Resposta rápida ou já está na introdução), saem os botões soltos de WhatsApp e o rodapé "Revisão técnica" (o template já tem CTA no meio, cartão lateral, faixa final e o cartão do revisor), links para rascunhos desfeitos, links para o 503 apontam para o 813, "nome e CRO de cada profissional" corrigido para os sócios, abertura do dente quebrado com lascou/molar/partido/canal/cárie.
+- Campos do grupo Post (ACF PRO): resumo, resposta rápida, CTA do meio/lateral, faixa final e tratamento relacionado por post; sobrescreve só campo vazio ou com o texto genérico do seed v2. Preenche "Posts do blog relacionados" dos tratamentos que estiverem vazios.
+- Depois, os 4 posts de marcação vão para a lixeira.
+- Para rodar de novo: apague a opção `proodonto_premium_blog` (e a meta `_proodonto_blog` dos posts que quiser refazer).
 
 ## acf-export/
 
