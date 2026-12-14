@@ -97,6 +97,8 @@
 	.crumbs li:last-child .crumbs__sep { display: inline-block; transform: rotate(180deg); }
 }
 
+.article__header { margin-bottom: 32px; }
+
 .article__title {
 	margin: 0 0 12px;
 	font-family: var(--font-heading);
