@@ -38,3 +38,8 @@ body {
 	backdrop-filter: blur(10px);
 	border-bottom: 1px solid #e6eaf1;
 }
+
+/* Página de artigo: largura da coluna e H1 já na primeira pintura (sem pulo de layout). */
+.article__main { max-width: 680px; margin-inline: auto; }
+.article__title { font-size: clamp(1.9rem, 1.4rem + 2vw, 2.6rem); line-height: 1.15; }
+.article__toc, .article__rail { display: none; }

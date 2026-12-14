@@ -263,6 +263,29 @@ function proodonto_enqueue_assets() {
 		}
 	}
 
+	// --- Página de artigo (single de post): CSS próprio -------------------
+	if ( is_singular( 'post' ) ) {
+		$single_css_rel = 'assets/css/single.css';
+		wp_enqueue_style(
+			'proodonto-single',
+			PROODONTO_URI . '/' . $single_css_rel,
+			array( 'proodonto-main' ),
+			proodonto_asset_version( $single_css_rel )
+		);
+
+		$single_js_rel = 'assets/js/single.js';
+		wp_enqueue_script(
+			'proodonto-single',
+			PROODONTO_URI . '/' . $single_js_rel,
+			array(),
+			proodonto_asset_version( $single_js_rel ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
+
 	// --- CSS dos blocos nativos (Gutenberg), só quando usados na página ----
 	if ( is_singular() ) {
 		$current_post = get_queried_object();
@@ -365,6 +388,19 @@ function proodonto_preload_lcp_image() {
 	$image = wp_get_attachment_image_src( get_post_thumbnail_id(), 'proodonto-hero' );
 
 	if ( ! $image ) {
+		return;
+	}
+
+	// Post: a imagem é responsiva (srcset + sizes do artigo); o preload pede o
+	// mesmo arquivo que o <img> vai usar, em vez do de 1600px.
+	$srcset = is_singular( 'post' ) && defined( 'PROODONTO_ARTICLE_IMG_SIZES' ) ? wp_get_attachment_image_srcset( get_post_thumbnail_id(), 'proodonto-hero' ) : '';
+	if ( $srcset ) {
+		printf(
+			'<link rel="preload" as="image" href="%s" imagesrcset="%s" imagesizes="%s" fetchpriority="high" />' . "\n",
+			esc_url( $image[0] ),
+			esc_attr( $srcset ),
+			esc_attr( PROODONTO_ARTICLE_IMG_SIZES )
+		);
 		return;
 	}
 

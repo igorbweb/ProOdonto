@@ -431,7 +431,25 @@ function proodonto_register_page_fields() {
 				proodonto_f( $g, 'post_tratamento', __( 'Tratamento relacionado', 'proodonto' ), 'post_object', array( 'post_type' => array( 'servico' ), 'return_format' => 'id', 'allow_null' => 1 ) ),
 				proodonto_f( $g, 'post_cta_titulo', __( 'CTA — título', 'proodonto' ), 'text', array( 'placeholder' => 'Sua prótese quebrou?' ) ),
 				proodonto_f( $g, 'post_cta_texto', __( 'CTA — texto', 'proodonto' ), 'text', array( 'placeholder' => 'A equipe avalia se compensa consertar ou refazer.' ) ),
-				proodonto_f( $g, 'post_cta_posicao', __( 'CTA no meio do texto antes do H2 nº', 'proodonto' ), 'number', array( 'default_value' => 3, 'min' => 0, 'instructions' => __( '0 = sem CTA no meio.', 'proodonto' ) ) ),
+				proodonto_f( $g, 'post_cta_posicao', __( 'CTA 1 (unidades) antes do H2 nº', 'proodonto' ), 'number', array( 'default_value' => 2, 'min' => 0, 'instructions' => __( '0 = sem CTA. Se o texto tiver menos H2, vai para o fim do texto.', 'proodonto' ) ) ),
+				proodonto_f( $g, 'post_cta2_titulo', __( 'CTA 2 (faixa) — título', 'proodonto' ), 'text', array( 'placeholder' => 'Avaliação com exame de imagem na clínica' ) ),
+				proodonto_f( $g, 'post_cta2_texto', __( 'CTA 2 (faixa) — texto', 'proodonto' ), 'text', array( 'instructions' => __( 'Vazio = texto padrão da avaliação.', 'proodonto' ) ) ),
+				proodonto_f( $g, 'post_cta2_posicao', __( 'CTA 2 antes do H2 nº', 'proodonto' ), 'number', array( 'default_value' => 4, 'min' => 0, 'instructions' => __( '0 = sem faixa.', 'proodonto' ) ) ),
+				proodonto_f(
+					$g,
+					'post_leia_tambem',
+					__( 'Leia também (no texto)', 'proodonto' ),
+					'repeater',
+					array(
+						'layout'       => 'block',
+						'max'          => 2,
+						'button_label' => __( 'Adicionar artigo', 'proodonto' ),
+						'sub_fields'   => array(
+							proodonto_f( $g . '_leia_tambem', 'post', __( 'Artigo', 'proodonto' ), 'post_object', array( 'post_type' => array( 'post' ), 'post_status' => array( 'publish' ), 'return_format' => 'id' ) ),
+							proodonto_f( $g . '_leia_tambem', 'posicao', __( 'Antes do H2 nº', 'proodonto' ), 'number', array( 'min' => 1 ) ),
+						),
+					)
+				),
 				proodonto_f( $g, 'post_final_titulo', __( 'Faixa final — título', 'proodonto' ), 'text', array( 'placeholder' => 'Prótese quebrou? *A gente avalia.*' ) ),
 				proodonto_f( $g, 'post_final_texto', __( 'Faixa final — texto', 'proodonto' ), 'text' ),
 			),

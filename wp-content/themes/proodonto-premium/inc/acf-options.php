@@ -376,6 +376,24 @@ function proodonto_register_options() {
 				proodonto_f( $g, 'rodape_legal', __( 'Linha final (© e CNPJ)', 'proodonto' ), 'text', array( 'instructions' => __( '{ano} vira o ano atual.', 'proodonto' ) ) ),
 
 				/* --- Rastreamento ------------------------------------ */
+				/* --- Trilhas de leitura ------------------------------ */
+				proodonto_tab( $g, __( 'Trilhas de leitura', 'proodonto' ) ),
+				proodonto_f(
+					$g,
+					'trilhas',
+					__( 'Trilhas', 'proodonto' ),
+					'repeater',
+					array(
+						'layout'       => 'block',
+						'button_label' => __( 'Adicionar trilha', 'proodonto' ),
+						'instructions' => __( 'Sequência de artigos. No fim de cada post da trilha aparece a etapa e o próximo artigo. A primeira trilha que contém o post vence.', 'proodonto' ),
+						'sub_fields'   => array(
+							proodonto_f( 'opt_trilhas', 'trilha_titulo', __( 'Título', 'proodonto' ), 'text', array( 'placeholder' => 'Trilha do implante' ) ),
+							proodonto_f( 'opt_trilhas', 'trilha_posts', __( 'Artigos, na ordem de leitura', 'proodonto' ), 'relationship', array( 'post_type' => array( 'post' ), 'filters' => array( 'search' ), 'return_format' => 'id' ) ),
+						),
+					)
+				),
+
 				proodonto_tab( $g, __( 'Rastreamento', 'proodonto' ) ),
 				proodonto_f( $g, 'meta_pixel_id', __( 'ID do Pixel da Meta', 'proodonto' ), 'text', array( 'instructions' => __( 'Só números. Carrega depois que a página fica ociosa (não pesa no LCP/INP). Deixe vazio se o Pixel já entra pelo GTM.', 'proodonto' ) ) ),
 				proodonto_f( $g, 'repassar_utm', __( 'Repassar utm_*, fbclid e gclid para o UpView', 'proodonto' ), 'true_false', array( 'ui' => 1, 'default_value' => 1 ) ),
