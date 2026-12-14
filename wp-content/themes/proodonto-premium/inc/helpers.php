@@ -339,27 +339,110 @@ function proodonto_breadcrumb_items() {
 	return $items;
 }
 
-function proodonto_breadcrumbs( $class = '' ) {
+/**
+ * Trilha visível. `$variant` = 'default' (Início / … separados por "/") ou
+ * 'compact' (post: "Blog › Categoria" com chevron; no celular "‹ Categoria").
+ */
+function proodonto_breadcrumbs( $class = '', $variant = 'default' ) {
 	$items = proodonto_breadcrumb_items();
 	if ( count( $items ) < 2 ) {
 		return;
 	}
+	echo proodonto_breadcrumbs_html( $items, (string) $variant, (string) $class ); // phpcs:ignore WordPress.Security.EscapeOutput -- escapado abaixo.
+}
 
-	echo '<nav class="crumbs ' . esc_attr( $class ) . '" aria-label="' . esc_attr__( 'Você está em', 'proodonto' ) . '"><ol>';
+/**
+ * HTML da trilha (puro, sem consultar o WP).
+ *
+ * @param array<int, array{label:string, url:string}> $items   Itens de proodonto_breadcrumb_items().
+ * @param string                                      $variant 'default' ou 'compact'.
+ * @param string                                      $class   Classes extras.
+ */
+function proodonto_breadcrumbs_html( array $items, $variant = 'default', $class = '' ) {
+	$label = esc_attr__( 'Você está em', 'proodonto' );
+
+	if ( 'compact' === $variant ) {
+		// Sem "Início" e sem a página atual (item sem URL): só os níveis de cima.
+		$links = array_values( array_filter( array_slice( $items, 1 ), static fn( $item ) => ! empty( $item['url'] ) ) );
+		if ( ! $links ) {
+			return '';
+		}
+		// Chevron em todo item: no desktop o CSS esconde o do primeiro; no celular só o último aparece, virado.
+		$chevron = '<svg class="crumbs__chev" aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+		$last    = count( $links ) - 1;
+		$html    = '<nav class="crumbs crumbs--compact ' . esc_attr( $class ) . '" aria-label="' . $label . '"><ol>';
+		foreach ( $links as $i => $item ) {
+			$html .= '<li>' . $chevron . '<a' . ( $i === $last ? ' class="crumbs__parent"' : '' ) . ' href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['label'] ) . '</a></li>';
+		}
+		return $html . '</ol></nav>';
+	}
+
+	$html = '<nav class="crumbs ' . esc_attr( $class ) . '" aria-label="' . $label . '"><ol>';
 	$last = count( $items ) - 1;
 	foreach ( $items as $i => $item ) {
 		if ( $i > 0 ) {
-			echo '<li aria-hidden="true" class="crumbs__sep">/</li>';
+			$html .= '<li aria-hidden="true" class="crumbs__sep">/</li>';
 		}
-		if ( $item['url'] && $i !== $last ) {
-			printf( '<li><a href="%s">%s</a></li>', esc_url( $item['url'] ), esc_html( $item['label'] ) );
-		} elseif ( $item['url'] ) {
-			printf( '<li><a href="%s">%s</a></li>', esc_url( $item['url'] ), esc_html( $item['label'] ) );
+		if ( $item['url'] ) {
+			$html .= sprintf( '<li><a href="%s">%s</a></li>', esc_url( $item['url'] ), esc_html( $item['label'] ) );
 		} else {
-			printf( '<li aria-current="page">%s</li>', esc_html( $item['label'] ) );
+			$html .= sprintf( '<li aria-current="page">%s</li>', esc_html( $item['label'] ) );
 		}
 	}
-	echo '</ol></nav>';
+	return $html . '</ol></nav>';
+}
+
+/* -----------------------------------------------------------------------
+ * Trilhas de leitura (Opções → Blog → Trilhas)
+ * -------------------------------------------------------------------- */
+
+/**
+ * Posição de um post numa trilha (lista ordenada de ids).
+ *
+ * @return array{index:int, total:int, next:?int}|null Null se o post não está na trilha.
+ */
+function proodonto_trail_slice( array $ids, int $current ): ?array {
+	$ids   = array_values( array_map( 'intval', $ids ) );
+	$index = array_search( $current, $ids, true );
+	if ( false === $index ) {
+		return null;
+	}
+	return array(
+		'index' => $index,
+		'total' => count( $ids ),
+		'next'  => $ids[ $index + 1 ] ?? null,
+	);
+}
+
+/**
+ * Trilha do post: a primeira que o contém vence; só posts publicados.
+ *
+ * @return array{title:string, ids:int[], index:int, total:int, next:?int}|null
+ */
+function proodonto_get_post_trail( int $post_id ): ?array {
+	static $cache = array();
+	if ( array_key_exists( $post_id, $cache ) ) {
+		return $cache[ $post_id ];
+	}
+	$cache[ $post_id ] = null;
+	foreach ( proodonto_rows( 'trilhas', 'option' ) as $trail ) {
+		$ids = array();
+		foreach ( (array) ( $trail['trilha_posts'] ?? array() ) as $p ) {
+			$id = (int) ( is_object( $p ) ? $p->ID : $p );
+			if ( $id > 0 && 'publish' === get_post_status( $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		$slice = proodonto_trail_slice( $ids, $post_id );
+		if ( $slice && $slice['total'] > 1 ) {
+			$cache[ $post_id ] = array(
+				'title' => (string) ( $trail['trilha_titulo'] ?? '' ),
+				'ids'   => $ids,
+			) + $slice;
+			break;
+		}
+	}
+	return $cache[ $post_id ];
 }
 
 /* -----------------------------------------------------------------------

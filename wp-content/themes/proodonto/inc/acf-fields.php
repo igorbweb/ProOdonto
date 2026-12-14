@@ -352,6 +352,159 @@ function proodonto_register_acf_fields() {
 		)
 	);
 
+	/* ---------------------------------------------------------------
+	 * Post — página de artigo (single.php): resposta rápida, CTAs dentro
+	 * do texto e "Leia também". As posições contam os H2 do texto
+	 * (1 = antes do primeiro H2); 0 desliga. Ver inc/single-article.php.
+	 * ------------------------------------------------------------- */
+	acf_add_local_field_group(
+		array(
+			'key'         => 'group_proodonto_post_artigo',
+			'title'       => 'Artigo — leitura e CTAs',
+			'fields'      => array(
+				array(
+					'key'          => 'field_post_resposta_rapida',
+					'label'        => 'Resposta rápida',
+					'name'         => 'post_resposta_rapida',
+					'type'         => 'textarea',
+					'rows'         => 4,
+					'instructions' => '2 a 3 frases que respondem a pergunta do título. Vazio = usa o resumo (excerpt) manual, se houver.',
+				),
+				array(
+					'key'           => 'field_post_cta1_titulo',
+					'label'         => 'CTA 1 — título',
+					'name'          => 'post_cta1_titulo',
+					'type'          => 'text',
+					'default_value' => 'Quer saber como seria no seu caso?',
+				),
+				array(
+					'key'           => 'field_post_cta1_posicao',
+					'label'         => 'CTA 1 — antes do H2 nº',
+					'name'          => 'post_cta1_posicao',
+					'type'          => 'number',
+					'min'           => 0,
+					'step'          => 1,
+					'default_value' => 2,
+					'instructions'  => '0 desliga. Se o texto tiver menos H2, o CTA vai para o fim do texto.',
+				),
+				array(
+					'key'   => 'field_post_cta2_titulo',
+					'label' => 'CTA 2 (faixa) — título',
+					'name'  => 'post_cta2_titulo',
+					'type'  => 'text',
+				),
+				array(
+					'key'   => 'field_post_cta2_texto',
+					'label' => 'CTA 2 (faixa) — texto',
+					'name'  => 'post_cta2_texto',
+					'type'  => 'text',
+				),
+				array(
+					'key'           => 'field_post_cta2_posicao',
+					'label'         => 'CTA 2 — antes do H2 nº',
+					'name'          => 'post_cta2_posicao',
+					'type'          => 'number',
+					'min'           => 0,
+					'step'          => 1,
+					'default_value' => 4,
+					'instructions'  => '0 desliga.',
+				),
+				array(
+					'key'          => 'field_post_leia_tambem',
+					'label'        => 'Leia também (no texto)',
+					'name'         => 'post_leia_tambem',
+					'type'         => 'repeater',
+					'max'          => 2,
+					'layout'       => 'block',
+					'button_label' => 'Adicionar artigo',
+					'sub_fields'   => array(
+						array(
+							'key'           => 'field_post_leia_tambem_post',
+							'label'         => 'Artigo',
+							'name'          => 'post',
+							'type'          => 'post_object',
+							'post_type'     => array( 'post' ),
+							'post_status'   => array( 'publish' ),
+							'return_format' => 'id',
+							'allow_null'    => 0,
+						),
+						array(
+							'key'          => 'field_post_leia_tambem_posicao',
+							'label'        => 'Antes do H2 nº',
+							'name'         => 'posicao',
+							'type'         => 'number',
+							'min'          => 1,
+							'step'         => 1,
+						),
+					),
+				),
+			),
+			'location'    => array(
+				array(
+					array(
+						'param'    => 'post_type',
+						'operator' => '==',
+						'value'    => 'post',
+					),
+				),
+			),
+			'position'    => 'side',
+			'menu_order'  => 0,
+			'description' => 'Resposta rápida, CTAs dentro do texto e "Leia também" da página de artigo.',
+		)
+	);
+
+	/* ---------------------------------------------------------------
+	 * Opções do Tema — Trilhas de leitura. Cada trilha é uma sequência
+	 * de posts; na página de artigo aparece "Próximo da trilha". A
+	 * primeira trilha que contém o post vence.
+	 * ------------------------------------------------------------- */
+	acf_add_local_field_group(
+		array(
+			'key'         => 'group_proodonto_trilhas',
+			'title'       => 'Trilhas de leitura',
+			'fields'      => array(
+				array(
+					'key'          => 'field_trilhas',
+					'label'        => 'Trilhas',
+					'name'         => 'trilhas',
+					'type'         => 'repeater',
+					'layout'       => 'block',
+					'button_label' => 'Adicionar trilha',
+					'sub_fields'   => array(
+						array(
+							'key'         => 'field_trilha_titulo',
+							'label'       => 'Título',
+							'name'        => 'trilha_titulo',
+							'type'        => 'text',
+							'placeholder' => 'Trilha do implante',
+						),
+						array(
+							'key'           => 'field_trilha_posts',
+							'label'         => 'Artigos, na ordem de leitura',
+							'name'          => 'trilha_posts',
+							'type'          => 'relationship',
+							'post_type'     => array( 'post' ),
+							'filters'       => array( 'search' ),
+							'return_format' => 'id',
+						),
+					),
+				),
+			),
+			'location'    => array(
+				array(
+					array(
+						'param'    => 'options_page',
+						'operator' => '==',
+						'value'    => 'proodonto-options',
+					),
+				),
+			),
+			'menu_order'  => 5,
+			'description' => 'Sequências de artigos exibidas no fim de cada post da trilha.',
+		)
+	);
+
 	/* =================================================================
 	 * MIGRAÇÃO PARA ABAS (2026-08-31) — grupos por seção DESATIVADOS aqui
 	 * de propósito, temporariamente, para testar via ACF Pro (Importar)

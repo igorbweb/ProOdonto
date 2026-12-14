@@ -277,8 +277,15 @@
 	var params = readParams();
 	var hasParams = Object.keys( params ).length > 0;
 
+	// Página de artigo: slug do post (meta impresso por inc/single-article.php).
+	var postMeta = document.querySelector( 'meta[name="proodonto-post"]' );
+	var postSlug = postMeta ? postMeta.getAttribute( 'content' ) : '';
+
 	function withParams( link ) {
-		if ( ! hasParams ) {
+		// Links com data-cta (posição do CTA no artigo) recebem utm mesmo sem
+		// parâmetro na visita; os outros só repassam o que a visita trouxe.
+		var position = link.getAttribute( 'data-cta' );
+		if ( ! hasParams && ! position ) {
 			return;
 		}
 		try {
@@ -287,11 +294,21 @@
 				return;
 			}
 			var changed = false;
-			Object.keys( params ).forEach( function ( key ) {
-				if ( ! url.searchParams.has( key ) ) {
-					url.searchParams.set( key, params[ key ] );
-					changed = true;
+			var extra = {};
+			if ( position ) {
+				extra.utm_content = position;
+				if ( postSlug ) {
+					extra.utm_campaign = postSlug;
 				}
+			}
+			// Parâmetros da visita primeiro: o utm_content de um anúncio vence o data-cta.
+			[ params, extra ].forEach( function ( source ) {
+				Object.keys( source ).forEach( function ( key ) {
+					if ( ! url.searchParams.has( key ) ) {
+						url.searchParams.set( key, source[ key ] );
+						changed = true;
+					}
+				} );
 			} );
 			if ( changed ) {
 				link.href = url.toString();

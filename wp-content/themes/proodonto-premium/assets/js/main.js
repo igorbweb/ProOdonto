@@ -176,7 +176,10 @@
 	var PASS = /^(utm_[a-z]+|fbclid|gclid|gbraid|wbraid)$/i;
 	var current = new URLSearchParams( location.search );
 
-	function withParams( href ) {
+	// place = data-cta do link (posição do CTA no artigo): vira utm_content, e o
+	// slug do post vira utm_campaign. Os parâmetros da visita vêm antes, então o
+	// utm_content de um anúncio vence.
+	function withParams( href, place ) {
 		var url;
 		try { url = new URL( href, location.href ); } catch ( err ) { return href; }
 		if ( ! /upviewcrm\.com$/i.test( url.hostname ) ) { return href; }
@@ -187,6 +190,10 @@
 		}
 		if ( CFG.utmSource && ! url.searchParams.has( 'utm_source' ) ) {
 			url.searchParams.set( 'utm_source', CFG.utmSource );
+		}
+		if ( place && CFG.postSlug ) {
+			if ( ! url.searchParams.has( 'utm_content' ) ) { url.searchParams.set( 'utm_content', place ); }
+			if ( ! url.searchParams.has( 'utm_campaign' ) ) { url.searchParams.set( 'utm_campaign', CFG.postSlug ); }
 		}
 		return url.toString();
 	}
@@ -210,14 +217,14 @@
 	// click registra. Nada de target=_blank: o UpView abre na mesma aba.
 	doc.addEventListener( 'pointerdown', function ( e ) {
 		var a = e.target.closest && e.target.closest( 'a[href]' );
-		if ( a && /upviewcrm\.com/i.test( a.href ) ) { a.href = withParams( a.href ); }
+		if ( a && /upviewcrm\.com/i.test( a.href ) ) { a.href = withParams( a.href, a.getAttribute( 'data-cta' ) ); }
 	}, { passive: true } );
 
 	doc.addEventListener( 'click', function ( e ) {
 		var a = e.target.closest && e.target.closest( 'a[href]' );
 		if ( ! a ) { return; }
 		if ( /upviewcrm\.com/i.test( a.href ) ) {
-			a.href = withParams( a.href );
+			a.href = withParams( a.href, a.getAttribute( 'data-cta' ) );
 			track( a );
 		} else if ( a.hasAttribute( 'data-cta' ) ) {
 			track( a );

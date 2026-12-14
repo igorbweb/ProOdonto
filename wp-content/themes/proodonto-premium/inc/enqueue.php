@@ -41,6 +41,7 @@ function proodonto_enqueue_assets() {
 		array(
 			'passParams' => ( null === $utm || $utm ) ? 1 : 0,
 			'utmSource'  => is_singular( 'post' ) ? 'blog' : '',
+			'postSlug'   => is_singular( 'post' ) ? (string) get_post_field( 'post_name', get_queried_object_id() ) : '',
 			'pixel'      => preg_replace( '/\D/', '', (string) proodonto_opt( 'meta_pixel_id' ) ),
 			'i18n'       => array(
 				'copied' => __( 'Link copiado', 'proodonto' ),

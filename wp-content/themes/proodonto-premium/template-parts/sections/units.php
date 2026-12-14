@@ -10,6 +10,9 @@
  *   @type int    $servico_id Usa o link UpView do tratamento.
  *   @type bool   $page_link  Link "Conhecer a unidade".
  *   @type string $id
+ *   @type string $tone       '' (fundo claro, padrão) ou 'navy' (faixa marinha
+ *                            com o arco — usado na Home para quebrar a sequência
+ *                            de seções claras).
  * }
  */
 
@@ -28,11 +31,18 @@ $proodonto_a = wp_parse_args(
 		'servico_id' => 0,
 		'page_link'  => true,
 		'id'         => 'unidades',
+		'tone'       => '',
 	)
 );
-$proodonto_hid = 'unid-' . wp_unique_id();
+$proodonto_hid  = 'unid-' . wp_unique_id();
+$proodonto_navy = 'navy' === $proodonto_a['tone'];
+// Na faixa marinha a seção sai do fluxo de .section (o respiro vem de .band--navy).
+$proodonto_cls = $proodonto_navy ? 'band band--navy units units--navy' : 'section units';
 ?>
-<section class="section units" id="<?php echo esc_attr( $proodonto_a['id'] ); ?>" aria-labelledby="<?php echo esc_attr( $proodonto_hid ); ?>">
+<section class="<?php echo esc_attr( $proodonto_cls ); ?>" id="<?php echo esc_attr( $proodonto_a['id'] ); ?>" aria-labelledby="<?php echo esc_attr( $proodonto_hid ); ?>">
+	<?php if ( $proodonto_navy ) : ?>
+		<?php echo proodonto_arc( 'band' ); // phpcs:ignore ?>
+	<?php endif; ?>
 	<div class="wrap">
 		<?php proodonto_section_head( $proodonto_a['eyebrow'], $proodonto_a['title'], array( 'id' => $proodonto_hid ) ); ?>
 		<div class="units__grid">

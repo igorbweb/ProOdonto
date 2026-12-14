@@ -155,6 +155,7 @@ get_template_part(
 	array(
 		'eyebrow' => proodonto_field( 'home_unid_eyebrow', $proodonto_id ) ? proodonto_field( 'home_unid_eyebrow', $proodonto_id ) : proodonto_opt( 'unidades_eyebrow' ),
 		'title'   => proodonto_field( 'home_unid_titulo', $proodonto_id ) ? proodonto_field( 'home_unid_titulo', $proodonto_id ) : proodonto_opt( 'unidades_titulo' ),
+		'tone'    => 'navy', // Faixa marinha entre Resultados e Perguntas (ritmo claro/escuro, 17/11/2026).
 	)
 );
 

@@ -7,44 +7,139 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Processa o conteúdo do post para o template single.php:
- *   - dá id estável a cada H2 (âncora do sumário "Neste artigo");
- *   - insere o cartão de CTA antes do H2 nº N (campo do post);
- *   - devolve o sumário.
+ * Conteúdo do post para o single.php: texto com ids nos H2, CTAs e "Leia
+ * também" encaixados, e o sumário.
+ *
+ * Encaixes (campos do post; posição = antes do H2 nº N, 0 desliga):
+ *   - CTA 1 com um botão por unidade (post_cta_posicao, padrão 2);
+ *   (CTA sem H2 suficiente: só o de menor posição vai para o fim, antes do FAQ;
+ *   "Leia também" que sobra entra no fim também.)
+ *   - "Leia também" (post_leia_tambem, até 2);
+ *   - CTA 2 em faixa marinha (post_cta2_posicao, padrão 4).
  *
  * @return array{html:string, toc:array<int, array{id:string,label:string}>}
  */
 function proodonto_post_content( $post_id = null ) {
-	$post_id = $post_id ? $post_id : get_the_ID();
+	$post_id = $post_id ? (int) $post_id : get_the_ID();
 	$html    = apply_filters( 'the_content', get_the_content( null, false, $post_id ) );
 	$html    = str_replace( ']]>', ']]&gt;', $html );
-	$toc     = array();
-	$used    = array();
-	$count   = 0;
 
-	$cta_at   = (int) proodonto_field( 'post_cta_posicao', $post_id );
-	$cta_html = $cta_at > 0 ? proodonto_post_inline_cta( $post_id ) : '';
+	$inserts = array();
+	$add     = static function ( $pos, $snippet ) use ( &$inserts ) {
+		$pos = (int) $pos;
+		if ( $pos >= 1 && '' !== $snippet ) {
+			$inserts[ $pos ] = ( $inserts[ $pos ] ?? '' ) . $snippet;
+		}
+	};
 
-	$html = preg_replace_callback(
+	$svc = (int) proodonto_field( 'post_tratamento', $post_id );
+	$svc = ( $svc && 'publish' === get_post_status( $svc ) ) ? $svc : 0;
+
+	$add( proodonto_post_number( 'post_cta_posicao', $post_id, 2 ), proodonto_post_inline_cta( $post_id, $svc ) );
+
+	// "Leia também" não é CTA: se o texto tiver menos H2, entra no fim mesmo assim.
+	$extras = array();
+	foreach ( proodonto_rows( 'post_leia_tambem', $post_id ) as $row ) {
+		$target = (int) ( is_object( $row['post'] ?? null ) ? $row['post']->ID : ( $row['post'] ?? 0 ) );
+		if ( $target && $target !== $post_id && 'publish' === get_post_status( $target ) ) {
+			$pos = (int) ( $row['posicao'] ?? 0 );
+			if ( $pos >= 1 ) {
+				$extras[ $pos ] = ( $extras[ $pos ] ?? '' ) . proodonto_post_part( 'read-also', array( 'post_id' => $target ) );
+			}
+		}
+	}
+
+	$add(
+		proodonto_post_number( 'post_cta2_posicao', $post_id, 4 ),
+		proodonto_post_part(
+			'cta-band',
+			array(
+				'place'      => 'cta-meio',
+				'title'      => (string) ( proodonto_field( 'post_cta2_titulo', $post_id ) ?: 'Avaliação com exame de imagem na clínica' ),
+				'text'       => (string) ( proodonto_field( 'post_cta2_texto', $post_id ) ?: PROODONTO_POST_OFFER ),
+				'servico_id' => $svc,
+			)
+		)
+	);
+
+	return proodonto_post_prepare( $html, $inserts, '<section class="faq-block', $extras );
+}
+
+/** Texto aprovado da oferta de avaliação (sem preço, sem "gratuita"). */
+const PROODONTO_POST_OFFER = 'Na avaliação fazemos o exame clínico e o exame de imagem aqui na clínica. Você sai com o plano escrito e o valor fechado na mesma visita.';
+
+/** Campo numérico do post com padrão quando vazio (0 continua 0 = desligado). */
+function proodonto_post_number( $name, $post_id, $default ) {
+	$value = proodonto_field( $name, $post_id );
+	return ( null === $value || '' === $value || false === $value ) ? (int) $default : (int) $value;
+}
+
+/** Parte de template-parts/article/ como string, para encaixar no texto. */
+function proodonto_post_part( $name, $args = array() ) {
+	ob_start();
+	get_template_part( 'template-parts/article/' . $name, null, $args );
+	return (string) ob_get_clean();
+}
+
+/**
+ * Dá id aos H2, monta o sumário e encaixa HTML antes do H2 de número N.
+ * Posição maior que o total de H2 vai para o fim do texto, antes do FAQ (só
+ * a de menor posição, para não empilhar CTAs). H2 do FAQ ficam fora.
+ *
+ * @param string                      $html       Conteúdo já filtrado.
+ * @param array<int, string|string[]> $inserts    Posição do H2 (1 = primeiro) => HTML.
+ * @param string                      $faq_marker Início do bloco proodonto/faq (inc/blocks.php).
+ * @param array<int, string|string[]> $extras     Como $inserts, para encaixes que não são CTA ("Leia também"):
+ *                                                os que sobram entram todos no fim, depois do CTA.
+ * @return array{html:string, toc:array<int, array{id:string,label:string}>}
+ */
+function proodonto_post_prepare( $html, array $inserts = array(), $faq_marker = '<section class="faq-block', array $extras = array() ) {
+	$html    = (string) $html;
+	$faq_pos = '' === $faq_marker ? false : strpos( $html, $faq_marker );
+	$body    = false === $faq_pos ? $html : substr( $html, 0, $faq_pos );
+	$tail    = false === $faq_pos ? '' : substr( $html, $faq_pos );
+
+	$collect = static function ( array $list ) {
+		$out = array();
+		foreach ( $list as $pos => $snippet ) {
+			$snippet = is_array( $snippet ) ? implode( '', $snippet ) : (string) $snippet;
+			if ( (int) $pos >= 1 && '' !== $snippet ) {
+				$out[ (int) $pos ] = ( $out[ (int) $pos ] ?? '' ) . $snippet;
+			}
+		}
+		return $out;
+	};
+	$pending = $collect( $inserts );
+	$extra   = $collect( $extras );
+
+	// Ids que o autor já pôs nos H2 entram como usados antes de gerar os outros.
+	$used = array();
+	if ( preg_match_all( '~<h2\s[^>]*\bid\s*=\s*["\']([^"\']+)["\']~i', $body, $m ) ) {
+		$used = array_fill_keys( $m[1], true );
+	}
+
+	$toc   = array();
+	$count = 0;
+	$body  = preg_replace_callback(
 		'~<h2(\s[^>]*)?>(.*?)</h2>~is',
-		static function ( $m ) use ( &$toc, &$used, &$count, $cta_at, $cta_html ) {
+		static function ( $m ) use ( &$toc, &$used, &$count, &$pending, &$extra ) {
 			$count++;
 			$attrs = isset( $m[1] ) ? $m[1] : '';
-			$label = trim( wp_strip_all_tags( $m[2] ) );
+			$label = trim( preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( preg_replace( '~<br\s*/?>~i', ' ', $m[2] ) ), ENT_QUOTES, 'UTF-8' ) ) );
 
-			if ( preg_match( '~\sid=(["\'])(.*?)\1~i', $attrs, $idm ) ) {
-				$id = $idm[2];
+			if ( preg_match( '~\bid\s*=\s*["\']([^"\']+)["\']~i', $attrs, $idm ) ) {
+				$id  = $idm[1];
+				$tag = '<h2' . $attrs . '>';
 			} else {
-				$base = sanitize_title( $label );
-				$base = $base ? $base : 'secao-' . $count;
+				$base = trim( preg_replace( '/[^a-z0-9-]+/', '', preg_replace( '/%[0-9a-f]{2}/i', '', sanitize_title( $label ) ) ), '-' );
+				$base = '' === $base ? 'secao-' . $count : $base;
 				$id   = $base;
-				$n    = 2;
-				while ( isset( $used[ $id ] ) ) {
-					$id = $base . '-' . $n++;
+				for ( $n = 2; isset( $used[ $id ] ); $n++ ) {
+					$id = $base . '-' . $n;
 				}
-				$attrs .= ' id="' . esc_attr( $id ) . '"';
+				$used[ $id ] = true;
+				$tag         = '<h2 id="' . esc_attr( $id ) . '"' . $attrs . '>';
 			}
-			$used[ $id ] = true;
 
 			if ( '' !== $label ) {
 				$toc[] = array(
@@ -52,36 +147,38 @@ function proodonto_post_content( $post_id = null ) {
 					'label' => $label,
 				);
 			}
+			$before = ( $pending[ $count ] ?? '' ) . ( $extra[ $count ] ?? '' );
+			unset( $pending[ $count ], $extra[ $count ] );
 
-			$before = ( $cta_html && $count === $cta_at ) ? $cta_html : '';
-
-			return $before . '<h2' . $attrs . '>' . $m[2] . '</h2>';
+			return $before . $tag . $m[2] . '</h2>';
 		},
-		$html
+		$body
 	);
 
+	if ( $pending ) {
+		ksort( $pending );
+		$body .= reset( $pending );
+	}
+	ksort( $extra );
+	$body .= implode( '', $extra );
+
 	return array(
-		'html' => $html,
+		'html' => $body . $tail,
 		'toc'  => $toc,
 	);
 }
 
-/** Cartão "Sua prótese quebrou?" que entra no meio do texto. */
-function proodonto_post_inline_cta( $post_id ) {
+/** CTA 1 no meio do texto: título + oferta + um botão por unidade (UpView). */
+function proodonto_post_inline_cta( $post_id, $servico_id = 0 ) {
 	$title = (string) proodonto_field( 'post_cta_titulo', $post_id );
-	$text  = (string) proodonto_field( 'post_cta_texto', $post_id );
-	$unit  = proodonto_default_unit();
-	if ( ! $title || ! $unit ) {
-		return '';
-	}
-
-	return sprintf(
-		'<a class="card tap inline-cta" href="%1$s"%2$s><span><span class="inline-cta__t">%3$s</span>%4$s</span><span class="chip chip--solid" aria-hidden="true">%5$s</span></a>',
-		'#agendar', // Faixa final do post, com o seletor das 3 unidades.
-		proodonto_attrs( array( 'data-cta' => 'post-meio' ) ),
-		esc_html( $title ),
-		$text ? '<span class="inline-cta__d">' . esc_html( $text ) . '</span>' : '',
-		proodonto_icon( 'arrow', 18 )
+	return proodonto_post_part(
+		'cta-units',
+		array(
+			'place'      => 'cta-resposta',
+			'title'      => '' !== $title ? $title : 'Quer saber como seria no seu caso?',
+			'text'       => (string) proodonto_field( 'post_cta_texto', $post_id ),
+			'servico_id' => (int) $servico_id,
+		)
 	);
 }
 

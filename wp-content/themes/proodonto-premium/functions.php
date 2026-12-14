@@ -27,6 +27,7 @@ $proodonto_includes = array(
 	'/inc/servicos.php',           // CPT `servico` (/servicos/<tratamento>/), sem arquivo — o hub é uma página.
 	'/inc/content-pages.php',      // Páginas que o tema usa, 5 tratamentos e 4 posts de marcação (chamado pelo seed v3).
 	'/inc/content-seed.php',       // Grava UMA vez o conteúdo aprovado nas Opções e páginas (idempotente, por versão).
+	'/inc/content-blog.php',       // Migração dos posts de produção (16/11/2026): conteúdo, imagens, campos de conversão.
 	'/inc/enqueue.php',            // CSS/JS com versão por filemtime, fontes, preload do LCP, Pixel adiado.
 	'/inc/performance.php',        // Limpeza de <head>, emojis, embeds, jQuery fora do front.
 	'/inc/content-filters.php',    // IDs nos H2 do post (sumário), CTA no meio do texto, estilos alerta/dica.

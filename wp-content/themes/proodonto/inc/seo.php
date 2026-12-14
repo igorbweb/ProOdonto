@@ -497,27 +497,61 @@ function proodonto_get_breadcrumb_items() {
 
 /**
  * Template tag: <?php proodonto_breadcrumbs(); ?>
+ *
+ * @param array $args `variant`: 'default' (trilha completa, separada por CSS)
+ *                    ou 'compact' (página de artigo: "Blog › Categoria", sem
+ *                    o título do post; no celular só "‹ Categoria").
  */
-function proodonto_breadcrumbs() {
+function proodonto_breadcrumbs( array $args = array() ) {
 	if ( is_front_page() ) {
 		return;
 	}
 
+	$args  = wp_parse_args( $args, array( 'variant' => 'default' ) );
 	$items = proodonto_get_breadcrumb_items();
 	if ( count( $items ) < 2 ) {
 		return;
 	}
 
-	echo '<nav class="breadcrumbs" aria-label="' . esc_attr__( 'Você está aqui:', 'proodonto' ) . '"><ol>';
+	echo proodonto_breadcrumbs_html( $items, (string) $args['variant'] ); // phpcs:ignore WordPress.Security.EscapeOutput -- escapado em proodonto_breadcrumbs_html().
+}
+
+/**
+ * HTML do breadcrumb a partir dos itens (puro, sem consultar o WP).
+ *
+ * @param array<int, array{label: string, url: string}> $items   Itens de proodonto_get_breadcrumb_items().
+ * @param string                                       $variant 'default' ou 'compact'.
+ */
+function proodonto_breadcrumbs_html( array $items, string $variant = 'default' ): string {
+	$label = esc_attr__( 'Você está aqui:', 'proodonto' );
+
+	if ( 'compact' === $variant ) {
+		// Sem "Início" e sem a página atual: só os níveis de cima que têm link.
+		$links = array_values( array_filter( array_slice( $items, 1, -1 ), static fn( $item ) => ! empty( $item['url'] ) ) );
+		if ( ! $links ) {
+			return '';
+		}
+		$chevron = '<svg class="crumbs__sep" aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12"><path d="M4.5 2.5 8 6l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+		// O chevron vai em todo item: no desktop o CSS esconde o do primeiro; no celular só o último aparece, virado ("‹ Categoria").
+		$last    = count( $links ) - 1;
+		$html    = '<nav class="crumbs crumbs--compact" aria-label="' . $label . '"><ol>';
+		foreach ( $links as $i => $item ) {
+			$class = $i === $last ? ' class="crumbs__parent"' : '';
+			$html .= '<li>' . $chevron . '<a' . $class . ' href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['label'] ) . '</a></li>';
+		}
+		return $html . '</ol></nav>';
+	}
+
+	$html = '<nav class="breadcrumbs" aria-label="' . $label . '"><ol>';
 	$last = count( $items ) - 1;
 	foreach ( $items as $i => $item ) {
-		echo '<li>';
+		$html .= '<li>';
 		if ( $item['url'] && $i !== $last ) {
-			printf( '<a href="%s">%s</a>', esc_url( $item['url'] ), esc_html( $item['label'] ) );
+			$html .= sprintf( '<a href="%s">%s</a>', esc_url( $item['url'] ), esc_html( $item['label'] ) );
 		} else {
-			printf( '<span aria-current="page">%s</span>', esc_html( $item['label'] ) );
+			$html .= sprintf( '<span aria-current="page">%s</span>', esc_html( $item['label'] ) );
 		}
-		echo '</li>';
+		$html .= '</li>';
 	}
-	echo '</ol></nav>';
+	return $html . '</ol></nav>';
 }
